@@ -7,6 +7,22 @@ clinical and drawing features reaches 91.7% accuracy, outperforming a gated
 mixture-of-experts by 16.7 points; single-task models reach 82.1%.
 Limitation: small cohort; the claim is about the validation protocol. It is not a diagnostic result.
 
+## Contents
+
+- [The problem in 30 seconds](#the-problem-in-30-seconds)
+- [Datasets](#datasets)
+- [Pipelines](#pipelines)
+- [Validation protocol (the core of this project)](#validation-protocol-the-core-of-this-project)
+- [Multimodal & multi-feature fusion -- architecture and testing](#multimodal-multi-feature-fusion----architecture-and-testing)
+- [Mixture of experts -- scaffolded and tested](#mixture-of-experts----scaffolded-and-tested)
+- [Results -- reproduced under the corrected protocol](#results----reproduced-under-the-corrected-protocol)
+- [Limitations](#limitations)
+- [Setup](#setup)
+- [Repository structure](#repository-structure)
+- [Reproducibility notes](#reproducibility-notes)
+- [Realistic future work](#realistic-future-work)
+- [Citations and licenses](#citations-and-licenses)
+
 
 An exploratory, research-only benchmark that classifies labels in public
 Parkinson's drawing datasets **and** shows why the obvious way of
