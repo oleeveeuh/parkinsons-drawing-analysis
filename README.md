@@ -1,5 +1,14 @@
 # Parkinson's Drawing Analysis — Subject-Aware Evaluation Benchmark
 
+**Abstract.** Small clinical datasets invite subject leakage: drawings from the
+same participant in train and test inflate accuracy. I re-evaluate
+Parkinson's drawing classification under subject-aware splits. Late fusion of
+clinical and drawing features reaches 91.7% accuracy, outperforming a gated
+mixture-of-experts by 16.7 points; single-task models reach 82.1%.
+Limitation: small cohort; results are a validation-protocol result, not a
+diagnostic claim.
+
+
 An exploratory, research-only benchmark that classifies labels in public
 Parkinson's drawing datasets **and** shows why the obvious way of
 evaluating them is wrong: the datasets' participants are repeated across
