@@ -1,4 +1,4 @@
-# Parkinson's Drawing Analysis — Subject-Aware Evaluation Benchmark
+# Parkinson's Drawing Analysis -- Subject-Aware Evaluation Benchmark
 
 **Abstract.** Small clinical datasets invite subject leakage: drawings from the
 same participant in train and test inflate accuracy. I re-evaluate
@@ -22,7 +22,7 @@ images.
 
 ## The problem in 30 seconds
 
-The Kaggle drawings dataset looks like *102 samples per task* — but its
+The Kaggle drawings dataset looks like *102 samples per task* -- but its
 filenames (`V01PE02.png`, `V01HE02.png`, …) reveal only **28
 participants per task**, and **every participant in the supplied test
 set also appears in the supplied training set**:
@@ -53,18 +53,18 @@ subject-disjointness assertions. Details and verified counts:
 | Majority-class accuracy (participant level) | 62.5% (25 PD of 40) | 53.6% (15 PD of 28)² |
 
 ¹ The UCI record lists 77 files (62 PWP + 15 HC); the copy this project
-downloaded contains 40 — this subset uses 25 PWP + all 15 HC, and the 37
+downloaded contains 40 -- this subset uses 25 PWP + all 15 HC, and the 37
 missing files are a documented provenance gap. Original participant IDs
 were lost to renaming. See [docs/data_sources.md](docs/data_sources.md)
 for citations, attribution and download instructions.
 
 ² Why the results tables below show a 46.4% spatial baseline: that number
-is the cross-validation dummy classifier — it predicts each fold's
+is the cross-validation dummy classifier -- it predicts each fold's
 *training*-majority class at the drawing level, where the classes are
 exactly 51/51, so the tie is broken by which heavy-drawing participants
 land in a fold's training set (per-fold accuracies 0.4–0.5; net 13 of 28
 participants correct). It is a measured baseline, not the dataset's
-majority rate — the honest anchor is the 53.6% above.
+majority rate -- the honest anchor is the 53.6% above.
 
 **These are two different datasets with different participants.** The
 temporal and spatial pipelines are separate case studies; nothing here
@@ -77,28 +77,28 @@ diagnostic than the other.
 acceleration, jerk, pressure statistics, pause ratio, 4–8 Hz tremor-band
 power, …). Timestamps are normalised per recording (mixed units across
 the raw files). The z-channel features (the tablet's third recorded
-axis, alongside pen position X and Y) are excluded by default — they
+axis, alongside pen position X and Y) are excluded by default -- they
 were removed post hoc after showing near-perfect class separation; the
 exclusion is re-evaluated transparently with `--include-z`
 ([docs/data_audit.md](docs/data_audit.md#the-z-channel-investigation-stated-honestly)).
 
-**Spatial:** frozen per-image features — HOG (histogram-of-gradients, a
+**Spatial:** frozen per-image features -- HOG (histogram-of-gradients, a
 standard edge-direction summary of the stroke pattern: 9 orientations,
 8×8 cells, 2×2 blocks on 128×128 grayscale) + 12 geometric shape
 descriptors (the ink/paper cutoff is found automatically per image via
 Otsu thresholding). All per-image, so no fitted statistics and no
 leakage from caching. An optional frozen ResNet-18 (a pretrained image
-network used only as a calculator — no training, one off-the-shelf
+network used only as a calculator -- no training, one off-the-shelf
 512-number summary per image; weights load through the torchvision
 weights API with layers in eval mode, cache keys hashed from image
-content) can be prepended via `--cnn` — exercised in the Results below;
+content) can be prepended via `--cnn` -- exercised in the Results below;
 never used by tests or CI.
 
 ## Validation protocol (the core of this project)
 
 In plain terms: models practise on some participants and are scored on
-*other* participants they have never seen. "Nested" means an inner split —
-kept strictly inside each outer training set — picks the hyperparameters,
+*other* participants they have never seen. "Nested" means an inner split --
+kept strictly inside each outer training set -- picks the hyperparameters,
 so no tuning choice ever touches the rows the final score is computed on.
 
 ```
@@ -113,7 +113,7 @@ Drawing-level OOF predictions ──► aggregate per participant (mean probabil
 ```
 
 * All fitted preprocessing (variance, scaling, PCA) lives inside the
-  sklearn `Pipeline` — validation folds can never leak into it.
+  sklearn `Pipeline` -- validation folds can never leak into it.
 * Class-weighted models instead of SMOTE (a common oversampling trick
   that synthesises new minority-class rows): the data is roughly balanced
   and contains repeated drawings per participant; oversampling would
@@ -122,7 +122,7 @@ Drawing-level OOF predictions ──► aggregate per participant (mean probabil
   task comparison is paired.
 * Baselines: majority-class `DummyClassifier`, class-weighted logistic
   regression, shallow decision tree. XGBoost is wired as an optional
-  extra but has no run in the frozen artifacts — it is never reported.
+  extra but has no run in the frozen artifacts -- it is never reported.
 
 **Uncertainty:** confidence intervals come from a deterministic
 subject-level bootstrap (2,000 resamples, participants resampled with
@@ -131,7 +131,7 @@ reported separately in the JSON artifacts and is **not** a confidence
 interval. Spiral-vs-wave differences use a paired sign-flip permutation
 test (10,000 permutations, seed 42) and are exploratory.
 
-## Multimodal & multi-feature fusion — architecture and testing
+## Multimodal & multi-feature fusion -- architecture and testing
 
 A fusion module ([src/pd_drawing_analysis/fusion.py](src/pd_drawing_analysis/fusion.py))
 implements and tests three architectures under the same subject-grouped
@@ -144,35 +144,35 @@ nested CV, with all mixing/selection confined to inner folds:
 | Stacked fusion | Per-modality inner-fold out-of-fold probabilities → logistic meta-learner (never sees outer-evaluation participants) |
 
 **Scope, stated plainly:** the two real datasets here **cannot be
-fused** — they contain different participants. Fusion is exercised on:
+fused** -- they contain different participants. Fusion is exercised on:
 
-1. **Synthetic paired modalities** — the same synthetic participant
+1. **Synthetic paired modalities** -- the same synthetic participant
    produces both a recording and a drawing, with the class signal split
    across modalities (half the impaired participants are separable only
    in recordings, half only in drawings), so fusion is genuinely
    required. Result: late fusion 0.917 vs 0.667 / 0.750 for the single
    modalities; early fusion dilutes under the 8,112-dimension HOG+shape
-   block (0.750) and stacked meta-learning underperforms at n=12 — both
+   block (0.750) and stacked meta-learning underperforms at n=12 -- both
    instructive, reported as found.
-2. **Real-data feature-family ablation** — HOG vs shape descriptors of
+2. **Real-data feature-family ablation** -- HOG vs shape descriptors of
    the same drawings (`--ablation-features`): HOG alone 0.821, shape
    alone 0.643, fused 0.750. Fusion did **not** beat the stronger single
-   family — an honest negative ablation.
+   family -- an honest negative ablation.
 
 No result here supports a cross-dataset multimodal claim; the architecture
 exists so the fusion mechanics and their leakage tests are real.
 
-## Mixture of experts — scaffolded and tested
+## Mixture of experts -- scaffolded and tested
 
 A mixture of experts (MoE) is a model that learns to route each case to
-specialised sub-models ("experts") through a small learned gate — the
+specialised sub-models ("experts") through a small learned gate -- the
 question here is whether that extra machinery earns its keep at this
 sample size.
 
 [src/pd_drawing_analysis/moe.py](src/pd_drawing_analysis/moe.py): classical
 softmax-gated mixture of experts with EM (expectation-maximisation)
 training, k-means gate initialisation (a uniform starting gate
-empirically collapses onto one expert), and per-expert feature slices —
+empirically collapses onto one expert), and per-expert feature slices --
 evaluated under the same subject-grouped nested CV
 (`scripts/run_moe_evaluation.py`).
 
@@ -183,8 +183,8 @@ evaluated under the same subject-grouped nested CV
 | Mechanics validation (synthetic), 1,200 rows | 0.700 | 0.850 | beats its weak expert (0.633); architecture is data-hungry |
 
 On the synthetic settings the gate recovers the latent regimes (gate
-purity — how often the gate routes each case to the expert matching its
-true regime — is 1.00 at n=24 and 0.987 at 1,200 rows), validating the
+purity -- how often the gate routes each case to the expert matching its
+true regime -- is 1.00 at n=24 and 0.987 at 1,200 rows), validating the
 implementation; on real data there is no regime ground truth and the
 gate sits near-uniform (0.57/0.43). The honest
 conclusion is that a classical MoE does **not** beat a single regularised
@@ -193,52 +193,52 @@ historical "MoE" referred to a removed v1 codebase; this module is an
 independent rebuild.)
 
 **Modality-sliced experts** (`--modality-experts`): the architecture's
-feature-slicing is exercised on the synthetic paired fixtures — a tabular
+feature-slicing is exercised on the synthetic paired fixtures -- a tabular
 expert (recording features, columns 0–24) and an image expert (HOG+shape,
 columns 25+) for the *same* synthetic participants, gate over the
 concatenation. It runs with full out-of-fold coverage but scores 0.750
-against late fusion's **0.917 on the identical fixtures** — a measured
+against late fusion's **0.917 on the identical fixtures** -- a measured
 architectures comparison, not just a supported code path.
 
-## Results — reproduced under the corrected protocol
+## Results -- reproduced under the corrected protocol
 
 Participant-level out-of-fold results (each drawing scored by a model
 that never trained on it; one vote per person). Every number below is
 copied from the committed numbers-only summaries in
-[results/summaries/](results/summaries/) — the receipts these tables
+[results/summaries/](results/summaries/) -- the receipts these tables
 cite, checkable without the licensed data. The full artifacts (including
 row-level predictions) stay git-ignored under `results/`; regenerate
 them with the Setup commands, then refresh the summaries with
 `python scripts/export_committed_summaries.py`:
 
-**Temporal** — UCI, 40 participants, 5×3 nested subject-grouped CV:
+**Temporal** -- UCI, 40 participants, 5×3 nested subject-grouped CV:
 
 | Model | Accuracy | 95% CI¹ | Bal. acc. | F1 | ROC-AUC | Sens. | Spec. |
 |---|---|---|---|---|---|---|---|
-| Majority dummy | 0.625 | — | 0.500 | — | n/a | 1.000 | 0.000 |
+| Majority dummy | 0.625 | -- | 0.500 | -- | n/a | 1.000 | 0.000 |
 | LogReg (balanced) | 0.925 | [0.825, 1.000] | 0.913 | 0.941 | 0.947 | 0.960 | 0.867 |
 | Decision tree (d 2–4) | 0.725 | [0.575, 0.850] | 0.713 | 0.776 | 0.688 | 0.760 | 0.667 |
 
-**Spatial** — Kaggle, 28 participants per task, identical folds:
+**Spatial** -- Kaggle, 28 participants per task, identical folds:
 
 | Model | Task | Accuracy | 95% CI¹ | Bal. acc. | F1 | ROC-AUC | Sens. | Spec. |
 |---|---|---|---|---|---|---|---|---|
-| Majority dummy | — | 0.464 | — | 0.469 | — | n/a | — | — |
+| Majority dummy | -- | 0.464 | -- | 0.469 | -- | n/a | -- | -- |
 | LogReg (balanced) | spiral | 0.821 | [0.679, 0.964] | 0.818 | 0.839 | 0.867 | 0.867 | 0.769 |
 | LogReg (balanced) | wave | 0.821 | [0.679, 0.964] | 0.818 | 0.839 | 0.826 | 0.867 | 0.769 |
 
-¹ Deterministic subject-bootstrap percentile intervals — *not* fold
+¹ Deterministic subject-bootstrap percentile intervals -- *not* fold
 standard deviation. Confusion matrices (LogReg, participants): temporal
 `TN=13 FP=2 FN=1 TP=24`; spatial spiral `TN=10 FP=3 FN=2 TP=13`.
 
-**Metrics, one line each:** accuracy — share of participants correctly
-classified; balanced accuracy — mean of the two per-class accuracies
-(unforgiving under class imbalance); F1 — harmonic mean of precision and
-recall; ROC-AUC — how well raw scores rank PD above HC, independent of
-any classification threshold; sens./spec. — PD recall / HC recall;
-CI — 95% confidence interval.
+**Metrics, one line each:** accuracy -- share of participants correctly
+classified; balanced accuracy -- mean of the two per-class accuracies
+(unforgiving under class imbalance); F1 -- harmonic mean of precision and
+recall; ROC-AUC -- how well raw scores rank PD above HC, independent of
+any classification threshold; sens./spec. -- PD recall / HC recall;
+CI -- 95% confidence interval.
 
-**What the leakage fix changed** (measured apples-to-apples — same model,
+**What the leakage fix changed** (measured apples-to-apples -- same model,
 features and participant-level aggregation, only the split differs,
 30 repeated partitions; regenerate with
 `python scripts/measure_split_impact.py`):
@@ -250,22 +250,22 @@ features and participant-level aggregation, only the split differs,
 | Test images whose subject was in training | **97–100%** | 0% |
 
 The accuracy delta alone is small and seed-unstable at n=28 (+2.6pp mean;
-the leaky split "wins" only 16/30 seeds) — the reliable damage was
+the leaky split "wins" only 16/30 seeds) -- the reliable damage was
 elsewhere: a **3.6× sample-size inflation** (102 "patients" were 28 people)
 and the erasure of a claimed finding. The previous pipeline reported
 *spiral beats wave by 9.6pp* (72.4% vs 62.8%, p=0.212) as a
 task-complexity result; under participant-grouped paired evaluation the
-difference is **exactly zero (p = 1.0)** — no evidence one task is more
+difference is **exactly zero (p = 1.0)** -- no evidence one task is more
 diagnostic. The old headline numbers (72.4%/62.8%/90.0%) are **not
 comparable** to the tables above (different features, model, protocol).
 
 **The spurious feature, before and after diagnosis:** on the temporal
 dataset, `z_range` alone appeared to separate the classes at **95.0%**
-with a naive in-sample threshold — reproducing the previous README's
+with a naive in-sample threshold -- reproducing the previous README's
 claim and triggering the artifact investigation. Under participant-grouped
 CV on that single feature the honest score is **0.800 accuracy / 0.925
 AUC**, and adding all z-features to the full model moves its AUC by only
-+0.01 (0.947 → 0.957) — a pipeline artifact, not signal (details:
++0.01 (0.947 → 0.957) -- a pipeline artifact, not signal (details:
 [docs/data_audit.md](docs/data_audit.md)).
 
 **Frozen deep features, measured** (optional `--cnn` path: 512-d frozen
@@ -294,9 +294,9 @@ and this is not a trained deep baseline (limitations below).
 * No deep model was *trained* on this data (fine-tuning on 28
   participants was not attempted). The only deep component is a frozen
   ImageNet ResNet-18 **feature extractor**, compared head-to-head with
-  HOG+shape in the results — parity within noise.
+  HOG+shape in the results -- parity within noise.
 * Single-dataset each; no external validation. Nothing here is evidence
-  of clinical utility — these are dataset-label classification results.
+  of clinical utility -- these are dataset-label classification results.
 
 ## Setup
 
@@ -311,7 +311,7 @@ pip install -e ".[dev]"          # core + test dependencies
 
 Optional extras: `.[xgboost]` (comparison model; macOS also needs
 `brew install libomp`) and `.[cnn]` (torch/torchvision for optional
-frozen CNN features — downloads weights only when you pass `--cnn`).
+frozen CNN features -- downloads weights only when you pass `--cnn`).
 
 ### 5-minute offline verification (no data, no downloads)
 
@@ -341,7 +341,7 @@ python scripts/run_temporal_evaluation.py --data-root "…" --include-z
 ```
 
 Datasets stay on disk, git-ignored. What is committed: numbers-only
-summaries in `results/summaries/` (metrics, CIs, protocol, environment —
+summaries in `results/summaries/` (metrics, CIs, protocol, environment --
 no row-level predictions, no dataset content); the full artifacts stay
 local.
 
@@ -389,7 +389,7 @@ the old name).
   index. `scripts/export_committed_summaries.py` distils those artifacts
   into the committed `results/summaries/` (no row-level predictions), so
   every number quoted in this README is checkable without the licensed
-  data — and the full artifacts regenerate bit-for-bit.
+  data -- and the full artifacts regenerate bit-for-bit.
 * `python scripts/env_info.py` prints versions; CI runs the full offline
   suite on Python 3.11 and 3.12.
 
@@ -407,9 +407,9 @@ the old name).
 
 * Isenkul, M., Sakar, B., & Kursun, O. (2014). *Parkinson Disease Spiral
   Drawings Using Digitized Graphics Tablet* [Dataset]. UCI ML Repository.
-  DOI: [10.24432/C5Q01S](https://doi.org/10.24432/C5Q01S) — **CC BY 4.0**.
+  DOI: [10.24432/C5Q01S](https://doi.org/10.24432/C5Q01S) -- **CC BY 4.0**.
 * Kaggle: [Parkinson's Drawings](https://www.kaggle.com/datasets/kmader/parkinsons-drawings)
-  — **CC BY-NC-ND 4.0**; dataset images are not redistributed here. (The
+  -- **CC BY-NC-ND 4.0**; dataset images are not redistributed here. (The
   portfolio write-up for this project embeds one contrast-adjusted
   sample scan as illustration, credited in place, under the same terms.)
 * Early repository history (before the Oct 2026 rebuild) contained
@@ -417,7 +417,7 @@ the old name).
   `0e18419`, `2d085e6`) but remain retrievable from old revisions. The
   current tree contains no dataset bytes.
 * He et al. (2016), *Deep Residual Learning* (only if using `--cnn`).
-* Code license: **none yet** — pending confirmation of ownership /
+* Code license: **none yet** -- pending confirmation of ownership /
   institutional (NSF REU) terms. Dataset licenses are unaffected by any
   future code license.
 
