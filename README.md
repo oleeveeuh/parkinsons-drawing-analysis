@@ -5,8 +5,7 @@ same participant in train and test inflate accuracy. I re-evaluate
 Parkinson's drawing classification under subject-aware splits. Late fusion of
 clinical and drawing features reaches 91.7% accuracy, outperforming a gated
 mixture-of-experts by 16.7 points; single-task models reach 82.1%.
-Limitation: small cohort; results are a validation-protocol result, not a
-diagnostic claim.
+Limitation: small cohort; the claim is about the validation protocol. It is not a diagnostic result.
 
 
 An exploratory, research-only benchmark that classifies labels in public
